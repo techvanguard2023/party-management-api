@@ -35,6 +35,8 @@ class RsvpResource extends JsonResource
             'favoriteCharacter' => (string) $this->favorite_character,
             'dietaryNotes' => (string) $this->dietary_notes,
             'message' => (string) $this->message,
+            'passToken' => $this->pass_token,
+            'checkedInAt' => $this->checked_in_at?->toIso8601String(),
             'createdAt' => $this->created_at?->toIso8601String(),
         ];
     }
