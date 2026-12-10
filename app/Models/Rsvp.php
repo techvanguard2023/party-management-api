@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\RsvpReview;
 use App\Enums\RsvpStatus;
 use Database\Factories\RsvpFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -15,6 +16,7 @@ use Illuminate\Support\Str;
     'guest_name',
     'phone',
     'status',
+    'review',
     'adults_count',
     'kids_count',
     'favorite_character',
@@ -55,6 +57,7 @@ class Rsvp extends Model
     {
         return [
             'status' => RsvpStatus::class,
+            'review' => RsvpReview::class,
             'adults_count' => 'integer',
             'kids_count' => 'integer',
             'checked_in_at' => 'datetime',

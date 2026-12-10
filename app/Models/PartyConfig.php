@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Model;
     'gift_preferences',
     'contact_phone',
     'deadline_rsvp',
+    'rsvp_closes_on',
     'vip_pass',
 ])]
 class PartyConfig extends Model
@@ -33,6 +34,16 @@ class PartyConfig extends Model
     public static function current(): self
     {
         return static::query()->oldest('id')->firstOrFail();
+    }
+
+    /**
+     * Whether the closing date for answers has passed, counted in Brazil's time: the closing
+     * day itself still accepts answers until midnight.
+     */
+    public function rsvpsClosed(): bool
+    {
+        return $this->rsvp_closes_on !== null
+            && now('America/Sao_Paulo')->format('Y-m-d') > $this->rsvp_closes_on->format('Y-m-d');
     }
 
     /**
@@ -65,6 +76,7 @@ class PartyConfig extends Model
             'starts_at' => 'datetime',
             'gift_preferences' => 'array',
             'vip_pass' => 'array',
+            'rsvp_closes_on' => 'date',
         ];
     }
 }

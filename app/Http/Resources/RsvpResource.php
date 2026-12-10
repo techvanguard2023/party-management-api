@@ -25,6 +25,7 @@ class RsvpResource extends JsonResource
             'guestName' => $this->guest_name,
             'phone' => (string) $this->phone,
             'status' => $this->status,
+            'review' => $this->review,
             'adultsCount' => $this->adults_count,
             'kidsCount' => $this->kids_count,
             'attendees' => $this->attendees->map(fn ($attendee) => [

@@ -43,6 +43,7 @@ class UpdatePartyConfigRequest extends FormRequest
             'giftPreferences.wishlistUrl' => ['nullable', 'url', 'max:500'],
             'contactPhone' => ['required', 'string', 'max:30'],
             'deadlineRsvp' => ['required', 'string', 'max:100'],
+            'rsvpDeadlineDate' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'vipPass' => ['sometimes', 'array'],
             'vipPass.enabled' => ['required_with:vipPass', 'boolean'],
             'vipPass.codePrefix' => ['required_with:vipPass', 'string', 'regex:/^[A-Z0-9]{1,6}$/'],
@@ -70,7 +71,10 @@ class UpdatePartyConfigRequest extends FormRequest
             'shareMessage' => $this->validated('vipPass.shareMessage'),
         ]] : [];
 
-        return $vipPass + [
+        // Older clients that never send the closing date leave it untouched too.
+        $closesOn = $this->has('rsvpDeadlineDate') ? ['rsvp_closes_on' => $this->validated('rsvpDeadlineDate')] : [];
+
+        return $vipPass + $closesOn + [
             'child_name' => $this->validated('childName'),
             'age' => $this->validated('age'),
             'starts_at' => $this->validated('dateStr'),

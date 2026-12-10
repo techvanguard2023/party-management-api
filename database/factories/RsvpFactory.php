@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\RsvpReview;
 use App\Enums\RsvpStatus;
 use App\Models\Rsvp;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -22,6 +23,7 @@ class RsvpFactory extends Factory
             'guest_name' => fake()->name(),
             'phone' => '(11) 9'.fake()->numerify('####-####'),
             'status' => RsvpStatus::Confirmed,
+            'review' => RsvpReview::Approved,
             'adults_count' => fake()->numberBetween(1, 2),
             'kids_count' => fake()->numberBetween(0, 3),
             'favorite_character' => 'Mario',

@@ -3,7 +3,10 @@
 namespace App\Http\Requests;
 
 use App\Enums\AttendeeType;
+use App\Enums\RsvpReview;
 use App\Enums\RsvpStatus;
+use App\Models\PartyConfig;
+use App\Models\Rsvp;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -44,6 +47,8 @@ class StoreRsvpRequest extends FormRequest
             'favoriteCharacter' => ['nullable', 'string', 'max:50'],
             'dietaryNotes' => ['nullable', 'string', 'max:500'],
             'message' => ['nullable', 'string', 'max:1000'],
+            // Hidden from people; form-filling robots fill it in
+            'website' => ['prohibited'],
         ];
     }
 
@@ -57,6 +62,7 @@ class StoreRsvpRequest extends FormRequest
             'attendees.*.name.required' => 'Preencha o nome de todas as pessoas.',
             'attendees.*.age.required_if' => 'Informe a idade de todas as crianças.',
             'attendees.*.age.max' => 'A idade das crianças deve ser de até 17 anos.',
+            'website.prohibited' => 'Não foi possível enviar a resposta.',
         ];
     }
 
@@ -66,6 +72,23 @@ class StoreRsvpRequest extends FormRequest
     public function after(): array
     {
         return [
+            function (Validator $validator) {
+                if ($validator->errors()->isNotEmpty() || $this->isAdmin()) {
+                    return;
+                }
+
+                if (PartyConfig::query()->oldest('id')->first()?->rsvpsClosed()) {
+                    $validator->errors()->add('status', 'O prazo para responder o convite terminou. Fale com os pais do aniversariante.');
+
+                    return;
+                }
+
+                // One answer per phone: changing it goes through the parents, so nobody can
+                // overwrite someone else's answer by typing their number.
+                if ($this->phoneAlreadyAnswered()) {
+                    $validator->errors()->add('phone', 'Esse telefone já respondeu o convite. Para mudar a resposta, fale com os pais do aniversariante.');
+                }
+            },
             function (Validator $validator) {
                 if ($validator->errors()->isNotEmpty() || ! $this->filled('attendees') || $this->isDeclined()) {
                     return;
@@ -110,6 +133,8 @@ class StoreRsvpRequest extends FormRequest
             'favorite_character' => $this->validated('favoriteCharacter'),
             'dietary_notes' => $this->validated('dietaryNotes'),
             'message' => $this->validated('message'),
+            // Guests' confirmations wait for the parents; answers the parents add, and "no", do not
+            'review' => $this->isAdmin() || $this->isDeclined() ? RsvpReview::Approved : RsvpReview::Pending,
         ];
     }
 
@@ -132,6 +157,20 @@ class StoreRsvpRequest extends FormRequest
             ])
             ->values()
             ->all();
+    }
+
+    private function phoneAlreadyAnswered(): bool
+    {
+        $digits = preg_replace('/\D/', '', (string) $this->input('phone'));
+        if ($digits === '') {
+            return false;
+        }
+
+        // A party has a few dozen answers: comparing digits here works on any database
+        return Rsvp::query()
+            ->whereNotNull('phone')
+            ->pluck('phone')
+            ->contains(fn (string $phone) => preg_replace('/\D/', '', $phone) === $digits);
     }
 
     private function isAdmin(): bool

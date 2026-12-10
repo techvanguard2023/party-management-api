@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\RsvpReview;
 use App\Enums\RsvpStatus;
 use App\Http\Resources\RsvpResource;
 use App\Models\Rsvp;
@@ -33,6 +34,11 @@ class CheckInController extends Controller
      */
     public function store(Rsvp $rsvp): JsonResponse
     {
+        // Letting someone in by hand is the parents deciding on the spot: it approves the answer
+        if ($rsvp->status === RsvpStatus::Confirmed && $rsvp->review !== RsvpReview::Approved) {
+            $rsvp->update(['review' => RsvpReview::Approved]);
+        }
+
         return $this->admit($rsvp);
     }
 
@@ -50,6 +56,10 @@ class CheckInController extends Controller
     {
         if ($rsvp->status === RsvpStatus::Declined) {
             return $this->result('declined', $rsvp);
+        }
+
+        if ($rsvp->review !== RsvpReview::Approved) {
+            return $this->result($rsvp->review === RsvpReview::Rejected ? 'rejected' : 'pending', $rsvp);
         }
 
         // Conditional update: two phones scanning the same pass at once admit it only once.

@@ -35,6 +35,8 @@ class PartyConfigResource extends JsonResource
             'giftPreferences' => $this->gift_preferences,
             'contactPhone' => $this->contact_phone,
             'deadlineRsvp' => $this->deadline_rsvp,
+            'rsvpDeadlineDate' => $this->rsvp_closes_on?->format('Y-m-d'),
+            'rsvpsClosed' => $this->rsvpsClosed(),
             'vipPass' => $this->vipPassSettings(),
         ];
     }
