@@ -58,4 +58,63 @@ class PartyConfigTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['childName', 'age', 'dateStr', 'giftPreferences']);
     }
+
+    public function test_the_vip_pass_has_defaults_before_it_is_configured(): void
+    {
+        PartyConfig::factory()->create();
+
+        $this->getJson('/api/v1/party')
+            ->assertOk()
+            ->assertJsonPath('data.vipPass.enabled', true)
+            ->assertJsonPath('data.vipPass.codePrefix', 'MK')
+            ->assertJsonPath('data.vipPass.honorLabel', 'Convidado de honra');
+    }
+
+    public function test_the_admin_configures_the_vip_pass(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        PartyConfig::factory()->create();
+
+        $payload = (new PartyConfigResource(PartyConfig::current()))->resolve();
+        $payload['vipPass'] = [
+            'enabled' => false,
+            'codePrefix' => 'LZ6',
+            'honorLabel' => 'Jogador convidado',
+            'confirmationMessage' => 'Tudo certo!',
+            'shareMessage' => 'Nos vemos lá!',
+        ];
+
+        $this->putJson('/api/v1/party', $payload)
+            ->assertOk()
+            ->assertJsonPath('data.vipPass.enabled', false)
+            ->assertJsonPath('data.vipPass.codePrefix', 'LZ6')
+            ->assertJsonPath('data.vipPass.shareMessage', 'Nos vemos lá!');
+    }
+
+    public function test_an_update_without_vip_pass_keeps_the_saved_settings(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        PartyConfig::factory()->create(['vip_pass' => ['enabled' => false, 'codePrefix' => 'LZ']]);
+
+        $payload = (new PartyConfigResource(PartyConfig::current()))->resolve();
+        unset($payload['vipPass']);
+
+        $this->putJson('/api/v1/party', $payload)
+            ->assertOk()
+            ->assertJsonPath('data.vipPass.enabled', false)
+            ->assertJsonPath('data.vipPass.codePrefix', 'LZ');
+    }
+
+    public function test_it_validates_the_vip_pass_code_prefix(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        PartyConfig::factory()->create();
+
+        $payload = (new PartyConfigResource(PartyConfig::current()))->resolve();
+        $payload['vipPass']['codePrefix'] = 'mario kart';
+
+        $this->putJson('/api/v1/party', $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['vipPass.codePrefix']);
+    }
 }

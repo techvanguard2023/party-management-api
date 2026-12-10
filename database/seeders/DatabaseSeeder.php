@@ -3,31 +3,18 @@
 namespace Database\Seeders;
 
 use App\Models\PartyConfig;
-use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
     /**
-     * Seed the parents' admin account and the party details.
+     * Seed the party details. The parents' account comes from a migration.
      */
     public function run(): void
     {
-        $admin = config('party.admin');
-
-        if (blank($admin['email']) || blank($admin['password'])) {
-            throw new RuntimeException('Set PARTY_ADMIN_EMAIL and PARTY_ADMIN_PASSWORD in .env before seeding.');
-        }
-
-        User::query()->updateOrCreate(
-            ['email' => $admin['email']],
-            ['name' => $admin['name'], 'password' => $admin['password']],
-        );
-
         if (PartyConfig::query()->exists()) {
             return;
         }
