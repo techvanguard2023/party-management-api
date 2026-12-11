@@ -28,6 +28,16 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // WhatsApp HTTP API (WAHA Plus) that sends the invites from the parents' own number
+    'waha' => [
+        'url' => rtrim((string) env('WAHA_URL', ''), '/'),
+        'api_key' => env('WAHA_API_KEY'),
+        // Signs the delivery reports WAHA posts back; without it the API does not ask for them
+        'webhook_secret' => env('WAHA_WEBHOOK_SECRET'),
+        // Seconds between two messages from the same number, so WhatsApp does not flag it as spam
+        'send_interval' => (int) env('WAHA_SEND_INTERVAL', 8),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
